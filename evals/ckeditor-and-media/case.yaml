@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ckeditor-and-media
+expected_outcome: |
+  Address CKEditor 4 formats, plugins, and the approved transition, preserve
+  core Media, avoid an unnecessary Drupal 8 media_entity migration, and use
+  the required verified Drupal 10 intermediate stage.
