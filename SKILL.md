@@ -60,10 +60,24 @@ access-controlled file based on `site-params.example.env` if helpful.
 ## Phase 0: Discover and plan
 
 1. Establish exact code version, Git state, enabled extensions, install
-   profile, source database provenance and whether code and DB match. Record
-   baseline pending updates, errors, content counts, key routes, configuration
-   status, public/private file storage, integrations, and expected behavior.
-   Determine whether current state and update path are supported; stop if not.
+   profile, source database provenance and whether code and DB match.
+   Identify the current branch, commit and relevant tags, and inspect local
+   changes. **ASK** the operator which Git ref or commit represents the
+   intended Drupal 9.5 starting code, unless they already explicitly supplied
+   it. Present the discovered candidate and exact version as evidence, not as
+   an assumed choice. Resolve the confirmed ref to a commit and record it as
+   `BASELINE_REF`; do not automatically select HEAD, a tag or the latest
+   commit. Ask separately which database source to use as required above,
+   then confirm that database was produced by compatible code and that this
+   code/database pair is the intended starting state. A Git ref identifies
+   committed code, not any uncommitted or ignored changes: account for those
+   explicitly and ask if their role is unclear. If the ref, source provenance
+   or pairing cannot be established, stop and ask before creating a worktree
+   or importing or modifying a database.
+   Record baseline pending updates, errors, content counts, key routes,
+   configuration status, public/private file storage, integrations, and
+   expected behavior. Determine whether current state and update path are
+   supported; stop if not.
 2. Discover the latest stable Drupal 11 core release from current official
    release information and cross-check Composer package metadata, excluding
    dev, alpha, beta and RC releases. Record the version and date. Recheck
@@ -97,7 +111,7 @@ access-controlled file based on `site-params.example.env` if helpful.
    without overwriting an existing file; for main DDEV, export to a separate
    file using `ddev export-db`. Hash the resulting canonical file, and verify
    its checksum and readability. Never import over the source database.
-2. Prepare an isolated code copy of the confirmed matching revision. Account
+2. Prepare an isolated code copy of the confirmed `BASELINE_REF` revision. Account
    explicitly for necessary local changes, dependencies, settings and files;
    do not copy credentials or point at production services. If dependencies
    need installation, use the baseline lock and compatible PHP and Composer;
