@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: staged-main-handoffs
+expected_outcome: |
+  Apply and verify Drupal 10 on main after approval, clean its isolated
+  environment while retaining recovery artifacts, create a fresh isolated
+  Drupal 11 environment from verified main Drupal 10, and separately approve
+  and verify the Drupal 11 main handoff before cleanup. Preserve the isolated
+  environment and report partial state if a main update fails.

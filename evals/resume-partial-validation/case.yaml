@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: resume-partial-validation
+expected_outcome: |
+  Reconcile the ledger and environment, retain applicable completed work and
+  scoped manual evidence, and distinguish the narrow upgrade gate from
+  unperformed broader validation before a separately approved main handoff.

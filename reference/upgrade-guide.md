@@ -44,13 +44,18 @@ with PHP 8.4 as the default proposal. Verify the selected version against the
 exact Drupal release, dependencies, extensions, DDEV support and intended
 deployment environment before changing the isolated project. If it is not
 compatible, explain the conflict and ask for another supported version.
-Changing or restarting DDEV can change network connections and side-effect
-isolation; re-establish and verify isolation before allowing the copied site
-to run. Even `ddev exec` may automatically start or recreate services; verify
-the effective network configuration before invoking it, rather than relying
-on manual disconnections. If isolation is breached, promptly restore it and
-disclose the incident and any uncertainty about external side effects.
-Never change the main DDEV project as part of this upgrade.
+Use DDEV as the default local workflow and use its ordinary commands directly;
+look up command help only when an error or installed-version difference makes
+it necessary. Keep the main project unchanged until its approved handoff.
+Verify project, database and writable-file separation before operations that
+could change data. Assume the developer has configured appropriate network
+and outbound protections; do not routinely inspect or disconnect networks
+or recheck them after DDEV commands. DDEV does not itself guarantee that
+production mail, webhooks, payments or other integrations are disabled.
+Protection from those effects is the operator's responsibility. If an actual
+connection to the site's production resources or an unintended side effect
+is observed, stop, disclose it and ask before continuing. Retain local HTTP
+access for smoke tests.
 
 ## Dependencies and functionality
 
@@ -58,9 +63,17 @@ Inventory *enabled* extensions and relevant configuration, but also check
 required code dependencies and profiles. Use Upgrade Status or another
 appropriate compatibility analysis where feasible. Inspect its findings and
 current project releases; compatible metadata is necessary but not a
-substitute for code and functional tests. Keep a list of changes and ask
-before feature or custom-code modifications. If a necessary compatible
-release or patch is unavailable, report the actual blocker.
+substitute for code and functional tests. Record changes and ask before
+changes with meaningful feature or data consequences. Minimal behavior-
+preserving custom-code repairs to bootstrap or front-page failures may be
+made in the isolated copy. Before proposing removal,
+research and record target-major-compatible releases, relevant prereleases
+and verified patches, their dependency requirements and supported update
+paths. Explain uncertainty and compare feasible options and their effects;
+do not infer unavailability from a solver failure alone. Ask whether
+prereleases or patches are acceptable. If no compatible release or verified
+patch exists, report the evidence and blocker rather than silently removing
+the feature.
 
 When considering removal of an apparently unused extension, distinguish an
 installed package from an enabled module, active field and display
@@ -78,12 +91,18 @@ at execution time; do not unconditionally uninstall or replace any module.
 For core Media, preserve existing data and functionality. This workflow does
 not perform a Drupal 8 `media_entity` 1.x migration.
 
-Validate each CKEditor 5 editor/text-format pair after both major updates,
-including Source Editing attributes and Media plugin/filter settings. A
+When checking editing workflows, validate each CKEditor 5 editor/text-format
+pair, including Source Editing attributes and Media plugin/filter settings. A
 previously accepted migration can become invalid under newer core validation.
 Before removing an allowed attribute or changing a Media view mode, check
 stored content and revisions, explain the effect on rendering and future
 editing, and obtain approval.
+
+Use supported Drupal uninstall and migration APIs before removing code.
+Directly editing `core.extension` or deleting schema/update records is not a
+substitute for an uninstall. Check actual enabled state and update state after
+the operation. Review editor/format validity and semantic configuration
+differences when relevant; do not infer success solely from the editor plugin ID.
 
 Review profile constraints and update paths as well as modules and themes.
 Keep an explicit decision trail for every replacement, patch, removal, or
@@ -94,7 +113,8 @@ permissions; avoid broad world-writable permissions.
 
 ## Composer and database checkpoints
 
-Construct a site-specific Composer update plan. Align all explicitly required
+Make Composer resolution a primary workstream for each milestone. Construct a
+site-specific update plan and align all explicitly required
 core packages and any core development packages, Drush, extension
 constraints and PHP platform for each milestone; use dry runs and
 `composer why-not` to identify conflicts. Review all proposed updates and
@@ -103,26 +123,225 @@ plugin permissions. Recent core may introduce new plugins (for example
 Do not blanket-unpin all packages, remove lock files, bypass platform
 requirements or drop patches as a shortcut. Run `composer install` and
 `composer check-platform-reqs` on the actual runtime.
+Research compatible releases and patches for the particular conflicting
+extensions rather than investigating every possible dependency in advance.
+Prefer targeted constraint changes that retain functionality.
 
 Before a database update, snapshot or export the isolated database and
 verify that recovery is possible. Inspect pending updates and site
 requirements; run the site-compatible Drush `updatedb`, then confirm no
-updates remain and verify core version, bootstrap, logs and core
-functionality. A Drupal 10 checkpoint must be both code and database, not
+updates remain and verify core version, bootstrap and the front page. A
+Drupal 10 checkpoint must be both code and database, not
 just a Composer lock. Keep it until the Drupal 11 milestone is verified.
+
+For each isolated Drupal 10 and Drupal 11 milestone, and again after each
+approved main handoff, perform a front-page HTTP smoke test after updates and
+cache rebuild. Use the actual local project URL, for example with `curl`, and
+check the HTTP status, redirects and recognizable content against the known
+baseline. A 200 response can still be an error page; a redirect can lead to
+production, so inspect its destination before following it. If the expected
+behavior is unknown, establish it with the operator rather than inventing a
+content marker. Record the outcome and stop before treating the milestone or
+handoff as verified if the request fails or cannot be safely performed.
+
+When bootstrap or the front page fails, capture the actual error, relevant
+logs and reproduction conditions. Diagnose the cause, make a minimal repair
+in the isolated checkout (including custom PHP or Twig compatibility fixes),
+and recheck bootstrap, pending updates, cache and front-page behavior as
+appropriate. Preserve unrelated work and record the fix for the main
+handoff. Ask before changes with meaningful feature or data consequences,
+configuration changes or contrib patches. Never directly edit contrib code
+or suppress the error. A failed main handoff stops with recovery artifacts
+preserved; diagnose it and obtain needed approvals before a main repair.
 
 If an update fails, retain the log and inspect which updates completed before
 resuming; an unsuccessful command can leave a partially updated database.
 Resolve the cause rather than rerunning blindly or deleting schema entries.
+For any failed check or update, diagnose the specific failure and assess a
+supported repair in the current state before proposing rollback. If rollback
+is needed, explain the evidence, target checkpoint, effect on completed work
+and data, work to repeat, recovery plan and alternatives. Ask for explicit
+approval before restoring, then take and verify an immediate backup of the
+current state. Approval to investigate is not approval to restore or rerun.
 Check whether the failed update left maintenance mode enabled, and restore
 the site's prior maintenance state only after the remaining updates succeed.
 If Composer project scripts are unsafe to run, do not execute them; record
 the limitation and separately verify a clean install with the approved script
 and plugin policy instead of claiming the normal deployment is reproducible.
 
+## Persistent milestone ledger and resume
+
+Create one unique ledger for each upgrade run in an access-controlled,
+untracked location outside disposable environments and their cleanup targets.
+Tell the operator its path so a different session can resume. Retain it with
+the backups and milestone artifacts; never place credentials, tokens, database
+contents, or sensitive response bodies in it. If a usable protected location
+cannot be established, stop and ask.
+
+Default location: `${XDG_STATE_HOME:-$HOME/.local/state}/drupal95-to-11-upgrade/`
+followed by a site identifier (the lowercase SHA-256 hex digest of the UTF-8
+canonical absolute main project path, with no trailing newline), then a unique
+run identifier and `ledger.md`. Use a timestamp and random suffix for the run
+identifier and create it exclusively. If this path is unsuitable, ask for
+another protected persistent location and record it in the handoff. Create
+private directories and files (owner-only permissions), create each run
+directory without overwriting existing files, and update the ledger atomically
+while retaining a history. On resume, request the disclosed path if needed;
+search the default site directory for candidate ledgers and ask which run
+to use if selection is ambiguous. Do not rely on an agent's session database
+or a disposable worktree for persistence.
+
+Before any state-changing work, coordinate all sessions using the same
+site-specific directory with an atomic site-level lock, recording the owner,
+run and acquisition time without secrets. Do not concurrently change the same
+main or isolated resources, even from different runs. If a lock exists or its
+owner cannot be established, stop and ask rather than overwriting it or
+assuming it is stale. Release only the lock acquired by this session on a
+controlled pause or completion; after an interruption, investigate and get
+operator approval before removing a stale lock. Use equivalent coordination
+when sessions do not share the same state directory.
+
+Record, with timestamps and evidence references:
+
+- run identity; main and isolated project roots/names, database connection
+  identity without credentials, baseline ref/commit, code/lock/config
+  fingerprints and relevant file storage and runtime identities;
+- canonical dump and recovery artifact paths, checksums, readability and
+  recovery verification; keep existing backups, never overwrite by default;
+- each milestone and operation's environment, intended action, status
+  (`not started`, `in progress`, `completed`, `failed`, or `unknown`),
+  observed result, update identifiers where available, and resulting state;
+- scoped approvals, refusals and their rationale, including feature impacts;
+  record when an approval was based on incorrect information and is superseded;
+- individual automated and manual checks with environment, scope, result,
+  timestamp and evidence, plus unresolved failures, uncertainty and next action.
+
+An actionable ledger can use headings `Run and source`, `Resources and
+fingerprints`, `Backups`, `Decisions`, `Operation history`, `Validation by
+milestone and environment`, `Blockers` and `Next action`. Under validation,
+record update completion, automated checks, manual checks and overall
+verification as separate states, with each required check listed individually.
+Mark a check not applicable only with the reason and supporting evidence.
+Keep paths and summaries sanitized; store sensitive supporting artifacts
+separately under equivalent access controls.
+
+Write an in-progress entry before consequential work and the observed outcome
+afterward; update on each decision, manual result, pause, failure, handoff and
+cleanup. Mark dependent verification stale if code, configuration, database,
+runtime or resource identity changes; retain its history rather than
+overwriting it.
+Track database completion, automated checks, manual checks and overall
+verification separately. A manual report supports only its stated scope.
+
+On resume, use the ledger and saved evidence to reconstruct the last state,
+then verify current identity, update status and changes with non-destructive
+checks. Assume the operator's local outbound protections remain in place,
+but stop on an observed unintended connection to the site's production
+resources or side effect. Re-run only checks whose evidence is stale or needed
+to confirm identity and state; do not reapply completed code/database
+operations just because a chat resumed.
+Summarize what remains and proceed from there. If evidence is missing, a
+checkpoint is inconsistent, or an operation was interrupted, mark it unknown,
+investigate the actual state and ask before any consequential action. Do not
+turn a resume into a fresh upgrade or a restore without explaining the reason
+and obtaining the necessary approval.
+
+## Operator-requested stop and cleanup
+
+An explicit request to stop and clean up authorizes deletion of this run's
+recorded disposable DDEV project, including its database, and its disposable
+Git worktree; it does not authorize removal of main, unrelated worktrees,
+shared infrastructure, backups or the ledger. "Stop" without a cleanup
+request is not deletion approval. Do not run upgrade preflight or reverify
+previously verified backups or create a fresh database snapshot solely to
+clean up. Preserve any recovery artifacts already made.
+
+1. Stop upgrade operations and locate the run ledger. Match its recorded
+   DDEV project name, canonical project root and worktree path to the live
+   DDEV project registry and Git worktree list, and identify the main
+   project and worktree independently. Confirm each target belongs to this
+   run, is not main or shared, and contains no ledger, backup or artifact
+   that must be retained. Inspect tracked, untracked and ignored worktree
+   changes for unexpected or potentially third-party work; reconcile
+   run-generated changes with the ledger. Ask if ownership, a mismatch or
+   any potential loss is unclear, including when a missing ledger prevents
+   reliable identification. For a ledger-recorded resource, confirm absence
+   using current registration and actual state before treating it as already
+   removed; do not infer absence from an error. If a directory exists but is
+   no longer registered, do not delete it without establishing ownership and
+   an appropriate supported removal method.
+2. With identity and scope established, remove only the named DDEV project
+   and its database. Use the installed DDEV command's documented options to
+   omit its automatic database snapshot and avoid global container cleanup
+   or unrelated projects; do not use `--all`. For versions supporting these
+   options, `ddev delete --omit-snapshot --clean-containers=false --skip-hooks
+   --yes <exact-project-name>` is a specific-project example. Skip hooks where
+   supported if they could have additional effects. Check the installed
+   command's behavior if flags are unsupported; do not improvise a broader
+   deletion. Verify the targeted project is absent afterward.
+3. Remove only the confirmed disposable Git worktree through Git, from the
+   main repository. Never delete an arbitrary directory to bypass Git.
+   The stop-and-cleanup request includes run-owned disposable changes, but
+   never use forced removal unless all changes that would be discarded are
+   established as belonging to this run and preservation requirements are
+   satisfied. Verify the worktree registration and path are gone; leave the
+   branch and other worktrees alone unless separately authorized.
+4. Record per-resource results, retained artifact paths and any uncertainty
+   in the ledger. Release only the lock acquired by this session, following
+   the existing stale-lock procedure when ownership is uncertain. Report
+   partial failures and stop; do not claim complete cleanup or resume the
+   upgrade. Repeat cleanup safely for remaining confirmed resources.
+
+## Main handoffs and isolated cleanup
+
+Each milestone has its own approval and recovery boundary. After the isolated
+Drupal 10 milestone passes the narrow gate, retain its code, lock, database
+checkpoint, tested operation sequence and verification evidence outside the
+isolated resources that will be removed. Compare the main code and database
+to the baseline used for the test. A supplied dump does not prove that the
+main database has the same state: establish provenance and compatibility
+before attempting any handoff. Identify concurrent edits, ignored files,
+runtime changes, configuration differences and possible external effects.
+If drift, ownership or recovery is unclear, stop and ask.
+
+Explain the exact changes, verification scope and unperformed broader checks,
+then **ask** whether to apply Drupal 10 code and database updates to main.
+If declined, preserve the isolated environment and
+pause; do not begin Drupal 11. If approved, create unique, protected backups
+of the main database and affected code and verify recovery. Transfer reviewed
+code and lock changes without overwriting unrelated work, then execute the
+tested, approved preparation steps and `updatedb` against the main database.
+Do not silently replace it with an isolated checkpoint or import unapproved
+configuration. If the sequence fails, report partial state, retain the
+isolated environment and backups, and stop rather than assuming rollback.
+
+Verify main code and database versions, dependencies, runtime, update status,
+bootstrap and front-page HTTP smoke test against the tested milestone. This
+is a narrow upgrade verification, not full functional or production readiness
+validation. Report broader checks, failures and untested areas separately;
+known material defects affecting data integrity, critical functionality or
+safe continuation remain blockers. Only after success, automatically remove
+this run's identified isolated
+Drupal 10 checkout and DDEV project/database, or equivalent non-DDEV
+resources. Confirm exact ownership and paths and ensure nothing shared or
+needed for recovery is inside the removal targets. Retain protected backups
+and milestone artifacts; stop if cleanup cannot be performed safely.
+
+Create a fresh isolated Drupal 11 environment from the verified main Drupal 10
+code and a new protected, checksummed main database export. Repeat resource
+separation and baseline checks before testing Drupal 11. Once Drupal 11 passes
+the narrow gate in isolation, repeat the comparison, disclosure, explicit approval, backups,
+reviewed code transfer, main `updatedb` and verification for that milestone.
+Declining or failing the Drupal 11 handoff preserves its isolated environment.
+After a verified handoff, automatically remove its identified isolated
+checkout and project/database, but retain backups and milestone artifacts.
+
 ## Config review
 
-Capture complete Drush configuration status in a machine-readable format
+Semantic configuration review is a recommended broader check, not a required
+part of the narrow milestone gate unless a known material issue makes it
+necessary. Record whether it was performed and its findings. When performing
+it, capture complete Drush configuration status in a machine-readable format
 supported by the installed Drush version. Preview `config:export` to a new
 directory, not the repository sync directory. Compare the parsed YAML
 structures recursively: mapping key order is irrelevant; sequence order,

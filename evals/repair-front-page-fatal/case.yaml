@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: repair-front-page-fatal
+expected_outcome: |
+  Diagnose and minimally repair the isolated Twig incompatibility, verify
+  bootstrap, update status and the front page, and record the fix for the
+  separately approved main handoff without claiming broader site validation.

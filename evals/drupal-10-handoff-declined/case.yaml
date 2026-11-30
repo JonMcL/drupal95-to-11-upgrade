@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: drupal-10-handoff-declined
+expected_outcome: |
+  Describe review of the main baseline and explicit Drupal 10 handoff approval,
+  then pause before Drupal 11 and preserve the isolated environment and
+  recovery artifacts if the operator declines.

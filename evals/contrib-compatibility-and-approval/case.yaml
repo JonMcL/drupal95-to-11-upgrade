@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: contrib-compatibility-and-approval
+expected_outcome: |
+  Research real compatible release and patch options with their constraints,
+  explain consequences, obtain scoped approval before a supported uninstall,
+  and separately seek approval for a verified main handoff.
