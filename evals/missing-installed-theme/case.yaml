@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: missing-installed-theme
+expected_outcome: |
+  Treat missing installed theme code as a blocker despite parity, repair in
+  isolation with required approvals, and repeat affected stale checks.

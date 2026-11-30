@@ -26,6 +26,10 @@ It includes guidance for:
   contributed modules, themes, custom code and removed features;
 - preparing Drupal 10, including pending core and contributed updates;
 - separately approving and verifying each main-project milestone handoff;
+- preserving a checksummed package of tested code and configuration and
+  replaying the recorded database transition in its tested order;
+- offering an explicitly approved, selective milestone commit and tag without
+  pushing, while preserving unrelated changes;
 - building a fresh Drupal 11 test environment from the verified main Drupal
   10 state and cleaning up isolated environments after successful handoffs;
 - upgrading to the independently resolved latest stable Drupal 11 release;
@@ -51,16 +55,21 @@ targets; the milestone ledger remains the authoritative record.
 
 1. Establish the starting code and database, preserve a checksummed database
    dump, and test and verify Drupal 10 in an isolated environment.
-2. Ask for approval to apply Drupal 10 to the main project and database. If
-   approved, back up main, transfer the reviewed code changes, run the tested
-   database preparation and updates, and verify the result.
+2. Package the reviewed isolated artifacts and tested transition plan. Present
+   their effects, recovery plan and untested workflows, then ask for approval
+   to apply Drupal 10 to the main project and database. If approved, back up
+   main, replay any preparation requiring Drupal 9 code, transfer the tested
+   artifacts, install from the tested lock and run the recorded updates.
+   Configuration import requires separate approval.
 3. After the main Drupal 10 handoff is verified, remove this run's isolated
    Drupal 10 environment when safe, while retaining backups and milestone
-   artifacts. Create a fresh isolated environment from the verified main state.
+   artifacts. Offer an optional, separately authorized milestone commit and
+   tag, then create a fresh isolated environment from the verified main state.
 4. Upgrade and verify Drupal 11 in the new isolated environment, then ask for
    separate approval to apply its code and database updates to main.
 5. Verify the main Drupal 11 handoff and, when safe, remove its isolated
-   environment while retaining backups and milestone artifacts.
+   environment while retaining backups and milestone artifacts. Offer the
+   optional commit and tag decision again; never push automatically.
 
 If a handoff is declined or fails, the procedure stops and preserves that
 isolated environment and recovery artifacts. The main database is updated
@@ -143,13 +152,16 @@ Completed database updates, automated checks, manual checks and overall
 milestone verification are separate states. A manual check counts only for
 what was actually checked. The **narrow milestone gate** requires the correct
 core version, compatible dependencies and runtime, completed database updates
-with none pending, bootstrap and a working front page with recognizable
-content. Backup and handoff requirements also apply. Known material defects
+with none pending, bootstrap, a working front page with recognizable content,
+code for installed extensions and themes, and importability of the final sync
+configuration with the final code. Importability validation does not authorize
+an import. Backup and handoff requirements also apply. Known material defects
 affecting data integrity, critical functionality or safe continuation are
 blockers.
 
-Editor/text-format validity, semantic configuration, content and broader
-site functionality are recommended checks reported separately. An unperformed
+The semantic effects of sync configuration are reviewed before handoff.
+Editor/text-format validity, content and broader site functionality
+are recommended checks reported separately. An unperformed
 check is not a pass, but its absence alone does not block the narrow gate.
 Passing that gate is not proof of full site functionality or production
 readiness. The agent should diagnose and repair bootstrap and front-page

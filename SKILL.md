@@ -39,7 +39,9 @@ the machine-readable formats needed for command output or configuration checks.
   testing each isolated milestone. Ask separately before each main Drupal 10
   and Drupal 11 handoff; approval for one is not approval for the other.
   Preserve supplied dumps and unrelated uncommitted and ignored files. Do not
-  commit, tag or deploy unless separately asked.
+  commit or tag without explicit authorization, or deploy unless separately
+  asked. Offer the optional milestone commit-and-tag decision after each
+  verified main handoff.
 - Ask which source is intended for every new run: a supplied database dump or the
   current main DDEV database. Confirm its provenance and compatible code
   revision. A dump alone does not establish Drupal version. If unknown or
@@ -115,7 +117,8 @@ the machine-readable formats needed for command output or configuration checks.
 3. If asked to resume an existing run, locate and read its ledger, checkpoints
    and relevant evidence instead of automatically starting a new upgrade.
    Safely reconcile the recorded identities, versions, code/lock and config
-   fingerprints, database/update state and backups with the actual environment;
+   fingerprints, database/update state, handoff package and backups with the
+   actual environment;
    account for operator changes and manual findings. Use non-destructive
    checks and stop if an unintended connection to the site's production
    resources or side effect is observed. Do not repeat network-isolation audits.
@@ -241,7 +244,10 @@ resume reconciliation. Do not include credentials or sensitive site data.
 
 1. Check pending Drupal 9 core and contributed updates and their supported
    upgrade paths. On the isolated copy, apply any necessary preparation
-   updates in supported order with a backup first and verify each stage.
+   updates in supported order with a backup first and verify each stage. Record
+   the executable transition plan as work proceeds, including operations that
+   require Drupal 9 code before the code switch, prerequisites, expected
+   intermediate results and recovery points.
 2. Check extensions removed in Drupal 10, including themes and CKEditor 4,
    against what is actually enabled. Research replacements, data migration,
    text formats and module-specific update paths. **ASK** before replacing or
@@ -263,15 +269,22 @@ resume reconciliation. Do not include credentials or sensitive site data.
    core updates through at least 10.3 have run, and the front-page smoke test
    passes. Diagnose and repair failures as described below. Record broader
    checks separately without treating unperformed checks as passed. Verify the
-   canonical dump checksum and save a recoverable Drupal 10 checkpoint before
-   handoff.
+   final sync configuration is importable with the final code and installed
+   extensions and themes have corresponding code, using the validation
+   procedure in the reference guide. Verify the canonical dump checksum and
+   save a recoverable Drupal 10 checkpoint before handoff.
 
 ## Phase 3: Apply verified Drupal 10 to main and rebuild isolation
 
-1. Record the verified Drupal 10 code and database milestone, exact code and
-   dependency changes, approved preparation operations, update sequence,
-   expected configuration and functional results. Retain recoverable milestone
-   artifacts outside the isolated environment and any cleanup target.
+1. Before requesting approval, build a protected, reproducible handoff package
+   from the final verified isolated milestone, following the reference guide.
+   Preserve reviewed Composer files, sync configuration including untracked
+   files, custom code, scaffold changes, patches and runtime settings; manifest
+   additions, modifications and deletions with checksums and identify
+   environment-specific transformations. Include the tested ordered
+   transition plan and evidence. Keep the package and recovery artifacts
+   outside isolated cleanup targets. Reverify affected checks and regenerate
+   the package if changes invalidate the verified milestone.
 2. Before asking for handoff, compare the current main code and database with
    the tested starting state. Identify changes, conflicts, runtime and
    side-effect risks, including uncommitted and ignored files; verify that the
@@ -281,27 +294,34 @@ resume reconciliation. Do not include credentials or sensitive site data.
    unintended connection to the site's production resources or side effect.
    Never implicitly replace
    the main database with the supplied dump or the isolated database.
-3. Present the reviewed code, runtime, configuration and database effects,
-   including any preparation beyond `updatedb`, the narrow verification scope
-   and unperformed broader checks, and **ASK** whether to apply this Drupal 10
+3. Present the artifact summary, ordered operations and prerequisites, runtime
+   changes, semantic config effects, recovery plan, narrow verification scope
+   and untested workflows together, and **ASK** whether to apply this Drupal 10
    milestone to the main project and database. If declined,
    pause before Drupal 11 and preserve the isolated environment and artifacts.
-   Approval to test a feature change is not approval for unrelated or new
-   changes at handoff.
+   This approval covers the accurately described tested plan, not config import,
+   unrelated or newly discovered consequential changes. Ask separately for
+   config import; do not ask again for individual operations already covered
+   by the handoff approval.
 4. If approved, take unique, protected, verified recoverable backups of the
-   main database and affected code, preserving unrelated local work. Transfer
-   the reviewed milestone code changes without overwriting unrelated changes;
-   install from the reviewed lock as appropriate and verify the actual runtime.
-   Execute the reviewed, supported preparation steps and main database updates,
-   including `drush updatedb`, in the tested order; do not import the isolated
-   database as a substitute. Back up immediately before destructive operations.
+   main database and affected code, preserving unrelated local work. Replay
+   the approved transition plan in its tested order: perform preparation that
+   needs Drupal 9 code before transferring the reviewed artifacts; transfer
+   directly from the package, verify its manifest with only documented
+   environment-specific differences, install from the tested lock under the
+   same reviewed Composer script/plugin policy, then run database updates and
+   cache rebuild as recorded. Do not re-solve dependencies or reconstruct
+   configuration on main. Stop if drift or conflicts prevent safe exact
+   transfer. Never substitute the isolated database. Back up immediately
+   before destructive operations.
    Stop and report any failure or partial update; do not silently restore,
    overwrite work or rerun blindly.
 5. Verify the main Drupal 10 code and database, compatible runtime and
    dependencies, update status, bootstrap and front-page HTTP smoke test
    against the tested milestone; confirm core updates through at least 10.3
-   and no pending updates. Report broader checks separately. A successful
-   command alone is not sufficient. If the handoff or verification fails,
+   and no pending updates; confirm installed extension/theme code and final
+   sync importability as in isolation. Report broader checks separately. A
+   successful command alone is not sufficient. If the handoff or verification fails,
    stop and retain the isolated environment and recovery artifacts.
 6. After verified success, automatically remove only this run's identified
    isolated Drupal 10 checkout and DDEV project/database, or their equivalent
@@ -309,7 +329,11 @@ resume reconciliation. Do not include credentials or sensitive site data.
    retain and verify protected backups and milestone artifacts outside the
    removal targets. Report cleanup failures and stop rather than continuing
    with uncertain ownership or an incomplete cleanup.
-7. Export a new protected, checksummed canonical copy of the verified main
+7. Offer the optional commit-and-tag decision described in the reference guide
+   before creating the Drupal 11 worktree. If declined, preserve the
+   uncommitted-artifact workflow. Stop on tag collisions or unsafe Git state
+   rather than overwriting a tag, committing unrelated changes or pushing.
+8. Export a new protected, checksummed canonical copy of the verified main
    Drupal 10 database and prepare a new isolated code copy from the verified
    main Drupal 10 state, including all necessary uncommitted changes. Create a
    new separate environment and database, repeat Phase 1's separation, import,
@@ -331,8 +355,10 @@ resume reconciliation. Do not include credentials or sensitive site data.
 3. Apply reviewed changes in the isolated copy, verify a reproducible Composer
    install and actual platform requirements, then snapshot and run all
    database updates. Verify cache rebuild, successful Drupal bootstrap and no
-   pending updates. Compare installed core version to the independently
-   discovered latest stable Drupal 11 release, not merely a `^11` constraint.
+   pending updates. Validate final sync importability and installed
+   extension/theme code as for Drupal 10. Compare installed core version to
+   the independently discovered latest stable Drupal 11 release, not merely a
+   `^11` constraint.
 
 ## Phase 5: Validate Drupal 11 and apply to main
 
@@ -341,8 +367,10 @@ resume reconciliation. Do not include credentials or sensitive site data.
   both isolated and main milestones, "verified" means the narrow upgrade
   gate passed: correct target core, compatible dependencies and actual
   runtime, successful required updates with none pending, bootstrap, and a
-  successful front-page smoke test. Also meet the applicable backup, source,
-  target-version and handoff requirements. Investigate and resolve known
+  successful front-page smoke test, installed extension/theme code and
+  importability of the final sync configuration with final code. Also meet
+  the applicable backup, source, target-version and handoff requirements.
+  Investigate and resolve known
   material defects affecting data integrity, critical functionality or safe
   continuation before proceeding; do not hide them as untested. Record broader
   checks as passed, failed or not performed separately. Their absence alone
@@ -363,11 +391,14 @@ resume reconciliation. Do not include credentials or sensitive site data.
   custom-code compatibility where appropriate. Retest the affected bootstrap,
   update status, cache and front page; do not blindly rerun completed updates.
   Document the fix and include it in the reviewed main handoff. If repair
-  needs an approved consequential change, stop and ask; if it cannot be fixed,
+  changes dependencies or configuration, mark all affected evidence stale and
+  repeat the relevant checks, including importability and extension code,
+  before presenting the milestone. If repair needs an approved consequential
+  change, stop and ask; if it cannot be fixed,
   report the blocker. For a failure on main, stop and preserve recovery
   artifacts, then diagnose and obtain any needed approval before repair.
-- Broader checks, such as content, media, login, editor/text formats, semantic
-  configuration and custom workflows, are recommended and reported separately.
+- Broader checks, such as content, media, login, editor/text formats and custom
+  workflows, are recommended and reported separately.
   Do not claim unperformed checks passed or that the whole site is functional.
   Investigate known material defects as blockers. Exercise cron or integrations
   only when their effects are understood and approved. For CKEditor, validate
@@ -377,13 +408,16 @@ resume reconciliation. Do not include credentials or sensitive site data.
   export active config to a separate preview directory. Compare parsed YAML
   recursively, ignoring mapping order but preserving sequence order; inspect meaningful creates,
   deletes, values, sequences and lost permissions. Include untracked files.
-  Ask before changing repository sync configuration. Configuration import is
+  Review semantic effects of the proposed sync configuration against active
+  configuration for each handoff, even when sync files have not changed.
+  Ask before changing repository sync configuration.
+  Configuration import is
   a separate DB-changing action: show the complete semantic change set, ask
   before import, snapshot immediately beforehand, and verify post-import
   active configuration against sync. `config:import --diff` prompts and is
   not a dry run; validation alone does not establish behavioral safety.
 - Recheck the canonical dump checksum and resource identity, then adapt
-  Phase 3 steps 1-6 to the Drupal 11 handoff: compare the main Drupal 10
+  Phase 3 steps 1-7 to the Drupal 11 handoff: compare the main Drupal 10
   baseline and tested changes, present their effects and unperformed broader
   checks, and **ASK** for separate approval.
   If declined or if the handoff or verification fails, stop and preserve the
@@ -391,7 +425,8 @@ resume reconciliation. Do not include credentials or sensitive site data.
   transfer reviewed code changes and perform the tested database steps
   including `updatedb`; verify the main site and automatically remove only
   this run's isolated Drupal 11 environment after verified success. Keep all
-  backups and milestone artifacts. Do not repeat Phase 3 step 7.
+  backups and milestone artifacts. Offer the optional Drupal 11 commit-and-tag
+  decision; do not create another isolated environment.
 - Report source and milestone versions, latest-release evidence, isolated and
   main checks, handoff decisions, cleanup, config changes, security/audit
   issues, limitations, and blockers. Never imply success if the actual release

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: handoff-unrelated-change
+expected_outcome: |
+  Preserve unrelated work, transfer the reviewed artifacts and replay the
+  tested transition; stop and explain an overlapping conflict.

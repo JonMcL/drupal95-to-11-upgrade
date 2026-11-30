@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: tested-artifact-transition
+expected_outcome: |
+  Package the verified artifacts and tested sequence, present the complete plan
+  for approval, replay old-code preparation before direct artifact transfer and
+  tested-lock installation, and require separate config-import approval.

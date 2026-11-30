@@ -215,6 +215,9 @@ Record, with timestamps and evidence references:
   record when an approval was based on incorrect information and is superseded;
 - individual automated and manual checks with environment, scope, result,
   timestamp and evidence, plus unresolved failures, uncertainty and next action.
+- the protected handoff package location and manifest checksum; baseline and
+  final fingerprints; the ordered transition plan and each operation's result;
+  config-import decisions; and any milestone commit and tag decision and IDs.
 
 An actionable ledger can use headings `Run and source`, `Resources and
 fingerprints`, `Backups`, `Decisions`, `Operation history`, `Validation by
@@ -294,29 +297,72 @@ clean up. Preserve any recovery artifacts already made.
 
 ## Main handoffs and isolated cleanup
 
-Each milestone has its own approval and recovery boundary. After the isolated
-Drupal 10 milestone passes the narrow gate, retain its code, lock, database
-checkpoint, tested operation sequence and verification evidence outside the
-isolated resources that will be removed. Compare the main code and database
-to the baseline used for the test. A supplied dump does not prove that the
+Each milestone has its own approval and recovery boundary. Build a protected,
+reproducible handoff package from the final verified isolated milestone before
+asking for approval; retain it and the database checkpoint, evidence and
+transition plan outside isolated resources and cleanup targets. Protect
+artifacts containing sensitive site settings or configuration as sensitive
+data, and exclude credentials and local secrets from the transferable package.
+Do not silently omit a required file: document how it will be supplied safely
+and stop if the tested state cannot be reproduced.
+
+The package contains the reviewed final `composer.json` and `composer.lock`,
+sync configuration including untracked files, custom code, scaffold changes,
+patches and relevant runtime settings, plus all other reviewed changes needed
+to reproduce the milestone. Include a manifest relative to the project root
+with additions, modifications and deletions, baseline and final checksums,
+and file type, mode and symlink target where relevant. Identify environment-
+specific values such as the DDEV project name: record the expected main value,
+the reviewed transformation and how it will be verified, rather than copying
+an isolated identity verbatim. Account explicitly for ignored files and
+generated scaffold output. Check package integrity before use and verify each
+transferred addition, modification and deletion against the manifest; record
+and verify only the documented environment-specific differences.
+
+During isolation, record an executable, ordered transition plan based on what
+actually worked, not a reconstruction from the final lock. For every step
+record the exact command or reproducible operation, environment and working
+directory, prerequisites, expected intermediate result, evidence, approval
+scope, recovery point and dependencies. Include Drupal 9 preparation that
+requires old code, the subsequent transfer of tested Drupal 10 code and
+configuration, installation from the tested lock under the same reviewed
+Composer script and plugin policy, database updates and cache rebuild, and
+any configuration import as a separately approved step. Adapt the same
+ordering principle to Drupal 11. If the sequence was not recorded or cannot
+be established from evidence, stop rather than invent it; test a corrected
+sequence in isolation before proposing it for main.
+
+Compare the main code and database to the baseline used for the test. A
+supplied dump does not prove that the
 main database has the same state: establish provenance and compatibility
 before attempting any handoff. Identify concurrent edits, ignored files,
 runtime changes, configuration differences and possible external effects.
 If drift, ownership or recovery is unclear, stop and ask.
 
-Explain the exact changes, verification scope and unperformed broader checks,
+Explain the package and semantic configuration effects, complete ordered
+database/code transition plan and prerequisites, runtime changes, recovery
+plan, verification scope and unperformed broader checks together,
 then **ask** whether to apply Drupal 10 code and database updates to main.
 If declined, preserve the isolated environment and
 pause; do not begin Drupal 11. If approved, create unique, protected backups
-of the main database and affected code and verify recovery. Transfer reviewed
-code and lock changes without overwriting unrelated work, then execute the
-tested, approved preparation steps and `updatedb` against the main database.
-Do not silently replace it with an isolated checkpoint or import unapproved
-configuration. If the sequence fails, report partial state, retain the
+of the main database and affected code and verify recovery. Replay the tested
+sequence, including old-code preparation before the code switch. Transfer
+the package directly without overwriting unrelated work, verify its manifest,
+install from its lock with the tested Composer policy, and perform the
+recorded database updates and cache rebuild against main. Do not independently
+edit configuration or run a fresh Composer solve to recreate the milestone.
+Stop and explain if drift, conflicts, failed integrity checks or unapproved
+differences prevent exact transfer. Handoff approval covers the accurately
+described plan; do not re-ask for each included operation. Configuration
+import always requires separate approval; new consequential changes or
+discoveries require a new decision. Do not silently replace the main database
+with an isolated checkpoint or import unapproved configuration. If the
+sequence fails, report partial state, retain the
 isolated environment and backups, and stop rather than assuming rollback.
 
 Verify main code and database versions, dependencies, runtime, update status,
-bootstrap and front-page HTTP smoke test against the tested milestone. This
+bootstrap, final sync importability, installed extension/theme code and
+front-page HTTP smoke test against the tested milestone. This
 is a narrow upgrade verification, not full functional or production readiness
 validation. Report broader checks, failures and untested areas separately;
 known material defects affecting data integrity, critical functionality or
@@ -327,6 +373,22 @@ resources. Confirm exact ownership and paths and ensure nothing shared or
 needed for recovery is inside the removal targets. Retain protected backups
 and milestone artifacts; stop if cleanup cannot be performed safely.
 
+After verified main handoff and safe cleanup, offer to commit only reviewed
+milestone changes on the current branch and tag the resulting commit, for
+example `drupal10-stable`; offer the same decision after Drupal 11. Explicit
+authorization must cover the proposed commit and tag and exact tag name; do
+not push. Check the current branch, index, staged and unstaged changes,
+untracked files and exact tag name before committing or tagging. Preserve unrelated work and
+the existing index; if a safe selective commit cannot be made without changing
+unrelated staged content, stop and ask. If the tag exists, stop and ask for
+another name or to skip tagging; never move, overwrite or silently reuse it.
+Verify and record the commit ID, its reviewed contents, tag name and target in
+the ledger. If committing succeeds but tagging fails, record the partial
+result and stop for a decision, not a blind retry. If declined, keep the
+uncommitted-artifact workflow and include its necessary changes when creating
+the next isolated copy. Neither the handoff nor the commit decision authorizes
+a push or deployment.
+
 Create a fresh isolated Drupal 11 environment from the verified main Drupal 10
 code and a new protected, checksummed main database export. Repeat resource
 separation and baseline checks before testing Drupal 11. Once Drupal 11 passes
@@ -336,12 +398,28 @@ Declining or failing the Drupal 11 handoff preserves its isolated environment.
 After a verified handoff, automatically remove its identified isolated
 checkout and project/database, but retain backups and milestone artifacts.
 
-## Config review
+## Config verification and review
 
-Semantic configuration review is a recommended broader check, not a required
-part of the narrow milestone gate unless a known material issue makes it
-necessary. Record whether it was performed and its findings. When performing
-it, capture complete Drush configuration status in a machine-readable format
+Before each isolated handoff and after applying it to main, verify with final
+code that all installed modules, themes and installation profile have
+corresponding discoverable code, and that the complete final sync configuration
+is importable. Inspect extension dependencies referenced by the proposed sync
+as well as active installed extensions; active/sync parity alone is not
+evidence that extension code exists. Use the installed Drupal/Drush version's
+supported non-mutating import validation, including extension and config
+dependency validation, when available. Record the method and result. If no
+non-mutating method can establish importability, test the import on an
+appropriately backed-up disposable copy representative of the environment and
+database being verified, with separate import approval, then verify its result;
+do not mutate main merely to perform this check. If this
+cannot be established or required code is missing, report a blocker, repair
+in isolation with appropriate approval, and re-run affected checks. Validation
+does not authorize an import or prove functional or semantic correctness.
+
+Review the complete semantic effects of sync against active configuration
+for each handoff, even if sync files did not change or an import is not
+approved. Capture complete
+Drush configuration status in a machine-readable format
 supported by the installed Drush version. Preview `config:export` to a new
 directory, not the repository sync directory. Compare the parsed YAML
 structures recursively: mapping key order is irrelevant; sequence order,
@@ -356,7 +434,7 @@ can appear as an addition and deletion in Drush status even when a file with
 the same name exists in both sets; inspect the parsed values as well.
 
 `config:import --diff` is an interactive import, not a dry run. Validate and
-review the complete set of changes, obtain approval, and back up the isolated
-database immediately before importing. If post-import active config and sync
+review the complete set of changes, obtain separate approval for the specific
+environment, and back up its database immediately before importing. If post-import active config and sync
 still differ semantically, report the drift and ask what to do; do not silently
 overwrite either side.
