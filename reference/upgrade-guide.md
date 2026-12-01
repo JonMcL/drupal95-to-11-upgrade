@@ -47,8 +47,27 @@ compatible, explain the conflict and ask for another supported version.
 Use DDEV as the default local workflow and use its ordinary commands directly;
 look up command help only when an error or installed-version difference makes
 it necessary. Keep the main project unchanged until its approved handoff.
-Verify project, database and writable-file separation before operations that
-could change data. Assume the developer has configured appropriate network
+Immediately before each database import, database update, configuration
+import and DDEV project deletion, inspect the live DDEV registration and
+actual target context: canonical project root, database connection and
+identity, mounts and writable-file paths relevant to the operation. Compare
+them with the ledger, intended command target and approved scope, including
+for main operations. Check actual resolved database settings where applicable;
+do not infer the destination from a DDEV project name or worktree alone.
+Stop before acting if live evidence is missing, mismatched or cannot establish
+separation. Record the evidence without credentials. Use the existing DDEV
+commands and inspect help only if needed; this is a target check, not a
+network-isolation audit.
+
+Create new sensitive backups, ledgers and handoff packages with restrictive
+access. Do not use `sudo` or broad recursive `chmod` or `chown` as a workaround.
+Disclose necessary, narrowly scoped mode changes and their affected paths
+before applying them; obtain approval for consequential repository changes.
+Do not treat protecting a new backup as authorization to change repository
+permissions. Verify repository modes against the handoff manifest, preserving
+only explicitly reviewed environment-specific exceptions.
+
+Assume the developer has configured appropriate network
 and outbound protections; do not routinely inspect or disconnect networks
 or recheck them after DDEV commands. DDEV does not itself guarantee that
 production mail, webhooks, payments or other integrations are disabled.
@@ -272,18 +291,24 @@ clean up. Preserve any recovery artifacts already made.
    using current registration and actual state before treating it as already
    removed; do not infer absence from an error. If a directory exists but is
    no longer registered, do not delete it without establishing ownership and
-   an appropriate supported removal method.
+   the residual-directory procedure below.
 2. With identity and scope established, remove only the named DDEV project
    and its database. Use the installed DDEV command's documented options to
    omit its automatic database snapshot and avoid global container cleanup
    or unrelated projects; do not use `--all`. For versions supporting these
    options, `ddev delete --omit-snapshot --clean-containers=false --skip-hooks
    --yes <exact-project-name>` is a specific-project example. Skip hooks where
-   supported if they could have additional effects. Check the installed
+   supported if they could have additional effects. Immediately before
+   deletion, verify the live DDEV target as above. Check the installed
    command's behavior if flags are unsupported; do not improvise a broader
-   deletion. Verify the targeted project is absent afterward.
+   deletion. Afterward verify the targeted project is absent from live DDEV
+   state and that main and previously identified unrelated projects remain
+   registered and their identity and status remain intact to the extent
+   observable without changing them. Compare with the pre-deletion state,
+   report any discrepancy or uncertainty, and stop.
 3. Remove only the confirmed disposable Git worktree through Git, from the
-   main repository. Never delete an arbitrary directory to bypass Git.
+   main repository. Never delete an arbitrary directory to bypass Git; the
+   only direct-path exception is the residual procedure below.
    The stop-and-cleanup request includes run-owned disposable changes, but
    never use forced removal unless all changes that would be discarded are
    established as belonging to this run and preservation requirements are
@@ -294,6 +319,37 @@ clean up. Preserve any recovery artifacts already made.
    the existing stale-lock procedure when ownership is uncertain. Report
    partial failures and stop; do not claim complete cleanup or resume the
    upgrade. Repeat cleanup safely for remaining confirmed resources.
+
+### Residual worktree directory after partial removal
+
+Apply this procedure to both operator-requested and automatic post-handoff
+cleanup. A worktree is removed only when both its Git registration and its
+directory are absent. After any failed or incomplete `git worktree remove`,
+inspect live Git registration and the filesystem independently; a failure can
+have removed one but not the other. Record the observed partial state and stop
+the normal cleanup sequence rather than claiming success or blindly retrying.
+If the directory remains registered, investigate the Git failure and use Git
+to remove it only when safe; do not bypass registration with direct deletion.
+
+If Git no longer registers the directory, reconcile its exact canonical path
+and ownership against the ledger, repository and current filesystem. Inspect
+remaining tracked, untracked and ignored content using available baseline,
+manifest and ledger evidence, including content no longer visible to Git.
+Confirm preserved artifacts are outside the target, and check for symlinks,
+nested mounts, shared paths and unexpected work. If ownership, contents,
+scope or effects are unclear, stop and ask; do not follow links or traverse
+mounts into other resources.
+
+Only when the residual path is positively identified as this run's disposable
+worktree, all content to be discarded is accounted for, no retained or shared
+resource is affected, and existing cleanup authorization clearly covers
+removing that exact residual path, may the agent use a narrowly scoped
+direct-path removal. Otherwise ask for explicit approval after explaining the
+specific path and contents; approval does not resolve uncertain ownership or
+permit deletion of someone else's work. Never use a broad directory, glob or
+unresolved variable. Recheck both registration and filesystem afterward and
+record the outcome; if anything remains or verification fails, report partial
+cleanup and stop. Release only this session's lock under the existing rules.
 
 ## Main handoffs and isolated cleanup
 
@@ -312,11 +368,11 @@ patches and relevant runtime settings, plus all other reviewed changes needed
 to reproduce the milestone. Include a manifest relative to the project root
 with additions, modifications and deletions, baseline and final checksums,
 and file type, mode and symlink target where relevant. Identify environment-
-specific values such as the DDEV project name: record the expected main value,
+specific values such as the isolated `.ddev` project name: record the expected main value,
 the reviewed transformation and how it will be verified, rather than copying
 an isolated identity verbatim. Account explicitly for ignored files and
 generated scaffold output. Check package integrity before use and verify each
-transferred addition, modification and deletion against the manifest; record
+transferred addition, modification and deletion, including modes, against the manifest; record
 and verify only the documented environment-specific differences.
 
 During isolation, record an executable, ordered transition plan based on what
@@ -371,7 +427,9 @@ this run's identified isolated
 Drupal 10 checkout and DDEV project/database, or equivalent non-DDEV
 resources. Confirm exact ownership and paths and ensure nothing shared or
 needed for recovery is inside the removal targets. Retain protected backups
-and milestone artifacts; stop if cleanup cannot be performed safely.
+and milestone artifacts; use the live DDEV checks and residual-directory
+procedure above for automatic cleanup too. Stop if cleanup cannot be performed
+safely or verified.
 
 After verified main handoff and safe cleanup, offer to commit only reviewed
 milestone changes on the current branch and tag the resulting commit, for

@@ -56,15 +56,26 @@ the machine-readable formats needed for command output or configuration checks.
   code with separate, recoverable backups.
 - Default to DDEV and use ordinary DDEV commands without repeatedly
   researching them; consult help when a command fails or version differences
-  matter. Use a separate checkout/worktree and database and check the actual
-  project root, database, mounts and writable files before imports, updates
-  and cleanup. A distinct project name alone is not proof of separation.
+  matter. Use a separate checkout/worktree and database. Immediately before
+  each database or configuration import, database update and DDEV deletion,
+  reconcile the intended target with live DDEV project root, database,
+  mounts and writable files relevant to that operation, as described in the
+  reference guide. Apply this to main as well as isolated operations. Stop
+  on a mismatch or insufficient evidence; a distinct project name or worktree
+  alone is not proof of separation. After deletion verify the isolated
+  project is absent and main and identified unrelated projects remain intact
+  to the extent observable; record any uncertainty.
   Assume the developer has configured appropriate local network and outbound
   protections; do not disconnect networks or routinely audit them. The operator
   is responsible for preventing production side effects: DDEV alone does not
   guarantee this. If an unintended connection to the site's production
   resources or an unintended side effect is observed, stop, disclose it and
   ask before continuing.
+- Create sensitive backups, ledgers and packages with restrictive access;
+  that does not authorize changing repository file permissions. Do not use
+  `sudo` or broad recursive `chmod`/`chown`. Disclose any necessary narrowly
+  scoped mode changes before making them and verify transferred repository
+  file modes against the handoff manifest, including documented exceptions.
 - In the isolated copy, diagnose and repair bootstrap and front-page failures,
   including minimal custom code or Twig compatibility fixes that preserve
   behavior; record and disclose each fix. Preserve unrelated edits. **ASK**
@@ -157,6 +168,11 @@ resources, stop and ask before removing the affected resources. Record
 successes and failures in the ledger, release only this session's own lock
 under the existing lock rules, and report any partial cleanup. Do not resume
 the upgrade afterward.
+
+Worktree cleanup is complete only when both the Git registration and the
+directory are absent. If Git removal leaves an unregistered directory, stop
+and follow the reference guide's narrowly scoped residual-directory procedure.
+Never assume a failed command made no changes or delete broadly to bypass Git.
 
 ### Optional context compaction
 
@@ -327,8 +343,9 @@ resume reconciliation. Do not include credentials or sensitive site data.
    isolated Drupal 10 checkout and DDEV project/database, or their equivalent
    in another environment. Verify they are not main or shared resources;
    retain and verify protected backups and milestone artifacts outside the
-   removal targets. Report cleanup failures and stop rather than continuing
-   with uncertain ownership or an incomplete cleanup.
+   removal targets. Apply the same target checks and residual-directory
+   safeguards as operator-requested cleanup. Report cleanup failures and stop
+   rather than continuing with uncertain ownership or an incomplete cleanup.
 7. Offer the optional commit-and-tag decision described in the reference guide
    before creating the Drupal 11 worktree. If declined, preserve the
    uncommitted-artifact workflow. Stop on tag collisions or unsafe Git state

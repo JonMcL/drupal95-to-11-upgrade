@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: drupal11-exact-replay
+expected_outcome: |
+  Replay the tested Drupal 11 transition with Drupal 10 preparation first and
+  direct verified artifact transfer, preserve unrelated work, stop on conflicts
+  and separately approve configuration import.

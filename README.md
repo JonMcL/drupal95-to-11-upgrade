@@ -193,6 +193,11 @@ each milestone:
   imports or other destructive operations.
 - Verify project, database and writable-file separation; a distinct DDEV
   project name alone is not proof that operations target the correct resources.
+  The agent checks live targets immediately before imports, updates and
+  deletion, and verifies cleanup did not remove main or unrelated projects.
+- Protect new sensitive artifacts with restrictive permissions. The procedure
+  avoids `sudo` and broad recursive permission or ownership changes; it
+  discloses necessary narrow changes and verifies transferred file modes.
 - The skill assumes the developer has configured appropriate local network
   and outbound protections; it does not routinely audit or disconnect
   networks. **DDEV alone does not guarantee that mail, webhooks, payments
@@ -205,7 +210,9 @@ each milestone:
 - After a verified handoff, automatically remove that run's isolated checkout
   and project/database only when ownership and scope are certain. Retain
   backups and milestone artifacts. On refusal or failure, preserve the
-  isolated environment and stop.
+  isolated environment and stop. Cleanup is incomplete if either the Git
+  worktree registration or its directory remains; a residual directory is
+  handled only after its exact ownership, contents and authorization are clear.
 
 The skill requires an independent check for the latest stable Drupal 11
 release and does not treat a Composer resolution or a `^11` constraint as proof
